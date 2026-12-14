@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adm Corrida por Elas</title>
+<style>body{font-family:Arial,sans-serif;background:#014c85;color:#fff;margin:0;padding:20px}h1{font-size:24px}.card{background:#fff;color:#123;border-radius:14px;padding:16px;margin:14px 0}input,button{font-size:17px;padding:12px;border-radius:10px;border:0}button{background:#fff;color:#014c85;font-weight:800}.pago{color:#0a7a33;font-weight:800}.pendente{color:#b26a00;font-weight:800}small{color:#567}</style></head>
+<body><h1>Corrida por Elas 2026</h1><p>Área da criadora: inscritos</p>
+<div id="login"><input id="senha" type="password" placeholder="Senha da adm"> <button onclick="entrar()">Entrar</button></div>
+<p id="msg"></p><div id="lista"></div>
+<script>
+const URL_API='https://script.google.com/macros/s/AKfycbxKLKtUo2g8cUCZOEidd3Dnwj_OAUpLXpQGrK40EAkrtxvw8lhzCOON4GIsUv8wXFHuCQ/exec';
+async function entrar(){
+ const senha=document.getElementById('senha').value.trim();
+ document.getElementById('msg').textContent='Carregando inscritos...';
+ try{
+  const r=await fetch(URL_API+'?lista='+encodeURIComponent(senha));
+  const dados=await r.json();
+  if(!dados.inscritos){document.getElementById('msg').textContent='Senha errada.';return;}
+  document.getElementById('login').style.display='none';
+  document.getElementById('msg').textContent=dados.inscritos.length+' inscrito(s)';
+  document.getElementById('lista').innerHTML=dados.inscritos.map(i=>{
+   const pago=(i['Status do pagamento']||'').toLowerCase().includes('pago');
+   return `<div class="card"><strong>${i['Numero de corrida']||'Sem número ainda'} · ${i['Nome completo']||''}</strong><br>
+   <span class="${pago?'pago':'pendente'}">${i['Status do pagamento']||'Aguardando pagamento'}</span> · ${i['Modalidade']||''} · Camiseta ${i['Tamanho da camiseta']||''}<br>
+   Idade ${i['Idade']||''} · Bairro ${i['Bairro']||''}<br>
+   WhatsApp ${i['WhatsApp']||''}<br>E-mail ${i['E-mail']||''}<br>CPF ${i['CPF']||''}<br>
+   <small>Emergência: ${i['Contato de emergencia']||''} ${i['Telefone de emergencia']||''} · Kit retirado: ${i['Kit retirado']||'Não'}</small></div>`}).join('');
+ }catch(e){document.getElementById('msg').textContent='Não consegui carregar. Tenta de novo.';}
+}
+</script></body></html>
