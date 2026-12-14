@@ -1,27 +1,63 @@
 <!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Adm Corrida por Elas</title>
-<style>body{font-family:Arial,sans-serif;background:#014c85;color:#fff;margin:0;padding:20px}h1{font-size:24px}.card{background:#fff;color:#123;border-radius:14px;padding:16px;margin:14px 0}input,button{font-size:17px;padding:12px;border-radius:10px;border:0}button{background:#fff;color:#014c85;font-weight:800}.pago{color:#0a7a33;font-weight:800}.pendente{color:#b26a00;font-weight:800}small{color:#567}</style></head>
+<style>body{font-family:Arial,sans-serif;background:#014c85;color:#fff;margin:0;padding:20px}h1{font-size:24px}.card{background:#fff;color:#123;border-radius:14px;padding:16px;margin:14px 0}input,button,select{font-size:16px;padding:11px;border-radius:10px;border:1px solid #bcd}button{background:#fff;color:#014c85;font-weight:800;border:0;cursor:pointer}.card button{background:#014c85;color:#fff;margin:8px 6px 0 0}.card button.pagar{background:#0a7a33}.pago{color:#0a7a33;font-weight:800}.pendente{color:#b26a00;font-weight:800}small{color:#567}.edicao{display:none;margin-top:12px}.edicao label{display:block;font-size:13px;color:#456;margin-top:8px}.edicao input,.edicao select{width:100%;box-sizing:border-box}</style></head>
 <body><h1>Corrida por Elas 2026</h1><p>Área da criadora: inscritos</p>
 <div id="login"><input id="senha" type="password" placeholder="Senha da adm"> <button onclick="entrar()">Entrar</button></div>
 <p id="msg"></p><div id="lista"></div>
 <script>
 const URL_API='https://script.google.com/macros/s/AKfycbxKLKtUo2g8cUCZOEidd3Dnwj_OAUpLXpQGrK40EAkrtxvw8lhzCOON4GIsUv8wXFHuCQ/exec';
+let SENHA='', INSCRITOS=[];
+const CAMPOS=[['nome','Nome completo'],['idade','Idade'],['cpf','CPF'],['whatsapp','WhatsApp'],['email','E-mail'],['bairro','Bairro'],['camiseta','Tamanho da camiseta'],['modalidade','Modalidade'],['emergenciaNome','Contato de emergencia'],['emergenciaTelefone','Telefone de emergencia']];
 async function entrar(){
- const senha=document.getElementById('senha').value.trim();
+ SENHA=document.getElementById('senha').value.trim();
  document.getElementById('msg').textContent='Carregando inscritos...';
  try{
-  const r=await fetch(URL_API+'?lista='+encodeURIComponent(senha));
+  const r=await fetch(URL_API+'?lista='+encodeURIComponent(SENHA));
   const dados=await r.json();
   if(!dados.inscritos){document.getElementById('msg').textContent='Senha errada.';return;}
+  INSCRITOS=dados.inscritos;
   document.getElementById('login').style.display='none';
-  document.getElementById('msg').textContent=dados.inscritos.length+' inscrito(s)';
-  document.getElementById('lista').innerHTML=dados.inscritos.map(i=>{
-   const pago=(i['Status do pagamento']||'').toLowerCase().includes('pago');
-   return `<div class="card"><strong>${i['Numero de corrida']||'Sem número ainda'} · ${i['Nome completo']||''}</strong><br>
-   <span class="${pago?'pago':'pendente'}">${i['Status do pagamento']||'Aguardando pagamento'}</span> · ${i['Modalidade']||''} · Camiseta ${i['Tamanho da camiseta']||''}<br>
-   Idade ${i['Idade']||''} · Bairro ${i['Bairro']||''}<br>
-   WhatsApp ${i['WhatsApp']||''}<br>E-mail ${i['E-mail']||''}<br>CPF ${i['CPF']||''}<br>
-   <small>Emergência: ${i['Contato de emergencia']||''} ${i['Telefone de emergencia']||''} · Kit retirado: ${i['Kit retirado']||'Não'}</small></div>`}).join('');
+  mostrar();
  }catch(e){document.getElementById('msg').textContent='Não consegui carregar. Tenta de novo.';}
+}
+function mostrar(){
+ document.getElementById('msg').textContent=INSCRITOS.length+' inscrito(s)';
+ document.getElementById('lista').innerHTML=INSCRITOS.map((i,idx)=>{
+  const pago=(i['Status do pagamento']||'').toLowerCase().includes('pago');
+  const valores={nome:i['Nome completo'],idade:i['Idade'],cpf:i['CPF'],whatsapp:i['WhatsApp'],email:i['E-mail'],bairro:i['Bairro'],camiseta:i['Tamanho da camiseta'],modalidade:i['Modalidade'],emergenciaNome:i['Contato de emergencia'],emergenciaTelefone:i['Telefone de emergencia']};
+  return `<div class="card"><strong>${i['Numero de corrida']||'Sem número ainda'} · ${i['Nome completo']||''}</strong><br>
+  <span class="${pago?'pago':'pendente'}">${i['Status do pagamento']||'Aguardando pagamento'}</span> · ${i['Modalidade']||''} · Camiseta ${i['Tamanho da camiseta']||''}<br>
+  Idade ${i['Idade']||''} · Bairro ${i['Bairro']||''}<br>WhatsApp ${i['WhatsApp']||''}<br>E-mail ${i['E-mail']||''}<br>CPF ${i['CPF']||''}<br>
+  <small>Emergência: ${i['Contato de emergencia']||''} ${i['Telefone de emergencia']||''} · Kit retirado: ${i['Kit retirado']||'Não'}</small><br>
+  ${pago?'':`<button class="pagar" onclick="marcarPago(${idx})">Marcar pago e gerar número</button>`}
+  <button onclick="document.getElementById('ed${idx}').style.display='block'">Editar</button>
+  <div class="edicao" id="ed${idx}">
+   ${CAMPOS.map(([chave,rotulo])=>`<label>${rotulo}<input id="f${idx}-${chave}" value="${String(valores[chave]||'').replace(/"/g,'&quot;')}"></label>`).join('')}
+   <label>Status do pagamento<select id="f${idx}-status"><option ${pago?'':'selected'}>Aguardando pagamento</option><option ${pago?'selected':''}>Pago</option></select></label>
+   <label>Kit retirado<select id="f${idx}-kit"><option ${(i['Kit retirado']||'Não')==='Não'?'selected':''}>Não</option><option ${i['Kit retirado']==='Sim'?'selected':''}>Sim</option></select></label>
+   <button onclick="salvar(${idx})">Salvar alterações</button>
+  </div></div>`}).join('');
+}
+async function atualizar(idx, extras){
+ const params=new URLSearchParams({acao:'atualizar',senha:SENHA,linha:String(idx+2),...extras});
+ const r=await fetch(URL_API+'?'+params.toString());
+ return r.json();
+}
+async function marcarPago(idx){
+ if(!confirm('Confirmar pagamento de '+(INSCRITOS[idx]['Nome completo']||'')+'? O número de corrida será gerado e enviado por e-mail.'))return;
+ document.getElementById('msg').textContent='Gerando número...';
+ const dados=await atualizar(idx,{status:'Pago'});
+ if(dados.ok){alert('Pago! Número de corrida: '+dados.numero);entrar();}
+ else alert('Não consegui marcar pago. Tenta de novo.');
+}
+async function salvar(idx){
+ const extras={};
+ CAMPOS.forEach(([chave])=>extras[chave]=document.getElementById('f'+idx+'-'+chave).value);
+ extras.status=document.getElementById('f'+idx+'-status').value;
+ extras.kit=document.getElementById('f'+idx+'-kit').value;
+ document.getElementById('msg').textContent='Salvando...';
+ const dados=await atualizar(idx,extras);
+ if(dados.ok){alert('Alterações salvas.'+(extras.status==='Pago'?' Número de corrida: '+dados.numero:''));entrar();}
+ else alert('Não consegui salvar. Tenta de novo.');
 }
 </script></body></html>
