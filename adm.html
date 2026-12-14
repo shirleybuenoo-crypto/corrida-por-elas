@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Adm Corrida por Elas</title>
-<style>body{font-family:Arial,sans-serif;background:#014c85;color:#fff;margin:0;padding:20px}h1{font-size:24px}.card{background:#fff;color:#123;border-radius:14px;padding:16px;margin:14px 0}input,button,select{font-size:16px;padding:11px;border-radius:10px;border:1px solid #bcd}button{background:#fff;color:#014c85;font-weight:800;border:0;cursor:pointer}.card button{background:#014c85;color:#fff;margin:8px 6px 0 0}.card button.pagar{background:#0a7a33}.pago{color:#0a7a33;font-weight:800}.pendente{color:#b26a00;font-weight:800}small{color:#567}.edicao{display:none;margin-top:12px}.edicao label{display:block;font-size:13px;color:#456;margin-top:8px}.edicao input,.edicao select{width:100%;box-sizing:border-box}</style></head>
+<style>body{font-family:Arial,sans-serif;background:#014c85;color:#fff;margin:0;padding:20px}h1{font-size:24px}.card{background:#fff;color:#123;border-radius:14px;padding:16px;margin:14px 0}input,button,select{font-size:16px;padding:11px;border-radius:10px;border:1px solid #bcd}button{background:#fff;color:#014c85;font-weight:800;border:0;cursor:pointer}.card button{background:#014c85;color:#fff;margin:8px 6px 0 0}.card button.pagar{background:#0a7a33;font-size:18px;padding:14px 18px}.card button.apagar{background:#b3261e}.pago{color:#0a7a33;font-weight:800}.pendente{color:#b26a00;font-weight:800}small{color:#567}.edicao{display:none;margin-top:12px}.edicao label{display:block;font-size:13px;color:#456;margin-top:8px}.edicao input,.edicao select{width:100%;box-sizing:border-box}</style></head>
 <body><h1>Corrida por Elas 2026</h1><p>Área da criadora: inscritos</p>
 <div id="login"><input id="senha" type="password" placeholder="Senha da adm"> <button onclick="entrar()">Entrar</button></div>
 <p id="msg"></p><div id="lista"></div>
@@ -31,6 +31,7 @@ function mostrar(){
   <small>Emergência: ${i['Contato de emergencia']||''} ${i['Telefone de emergencia']||''} · Kit retirado: ${i['Kit retirado']||'Não'}</small><br>
   ${pago?'':`<button class="pagar" onclick="marcarPago(${idx})">Marcar pago e gerar número</button>`}
   <button onclick="document.getElementById('ed${idx}').style.display='block'">Editar</button>
+  <button class="apagar" onclick="apagar(${idx})">Apagar inscrito</button>
   <div class="edicao" id="ed${idx}">
    ${CAMPOS.map(([chave,rotulo])=>`<label>${rotulo}<input id="f${idx}-${chave}" value="${String(valores[chave]||'').replace(/"/g,'&quot;')}"></label>`).join('')}
    <label>Status do pagamento<select id="f${idx}-status"><option ${pago?'':'selected'}>Aguardando pagamento</option><option ${pago?'selected':''}>Pago</option></select></label>
@@ -59,5 +60,14 @@ async function salvar(idx){
  const dados=await atualizar(idx,extras);
  if(dados.ok){alert('Alterações salvas.'+(extras.status==='Pago'?' Número de corrida: '+dados.numero:''));entrar();}
  else alert('Não consegui salvar. Tenta de novo.');
+}
+
+async function apagar(idx){
+ if(!confirm('Apagar a inscrição de '+(INSCRITOS[idx]['Nome completo']||'')+'? Isso não tem volta.'))return;
+ const params=new URLSearchParams({acao:'excluir',senha:SENHA,linha:String(idx+2)});
+ const r=await fetch(URL_API+'?'+params.toString());
+ const dados=await r.json();
+ if(dados.ok){alert('Inscrito apagado.');entrar();}
+ else alert('Não consegui apagar. Tenta de novo.');
 }
 </script></body></html>
