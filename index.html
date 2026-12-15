@@ -182,20 +182,22 @@ footer{background:var(--azul2);color:#d8ecfb;text-align:center;padding:30px 20px
 const CONFIG={valor:"50.00",pixChave:"unidade.psb@osaprovadoscursos.com.br",pixCodigo:"00020126880014br.gov.bcb.pix0136unidade.psb@osaprovadoscursos.com.br0226Corrida por Elas inscricao520400005303986540550.005802BR5924UNIDADE PSB OS APROVADOS6013LAURO FREITAS62180514CORRIDAPORELAS6304FA4A",cartaoUrl:"https://cielolink.com.br/4AGeTvX",inscricaoUrl:"https://script.google.com/macros/s/AKfycbxKLKtUo2g8cUCZOEidd3Dnwj_OAUpLXpQGrK40EAkrtxvw8lhzCOON4GIsUv8wXFHuCQ/exec"};
 const aviso=document.getElementById('aviso');
 function mostrar(texto){aviso.textContent=texto;aviso.style.display='block';aviso.scrollIntoView({behavior:'smooth',block:'center'});}
-let inscricaoEnviada=false;
-async function enviarInscricao(form){
-  if(inscricaoEnviada) return true;
+let formaEnviada='';
+async function enviarInscricao(form,formaPagamento){
+  if(formaEnviada===formaPagamento) return true;
   const dados=Object.fromEntries(new FormData(form).entries());
+  dados.formaPagamento=formaPagamento;
+  if(formaEnviada) dados.atualizarFormaPagamento=true;
   try{
     await fetch(CONFIG.inscricaoUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(dados)});
-    inscricaoEnviada=true; return true;
+    formaEnviada=formaPagamento; return true;
   }catch(e){ return false; }
 }
 document.querySelectorAll('[data-pagamento]').forEach(botao=>botao.addEventListener('click',async()=>{
   botao.disabled=true; const textoOriginal=botao.textContent; botao.textContent='Registrando sua inscrição...';
   const form=document.getElementById('formInscricao');
   if(!form.checkValidity()){botao.disabled=false;botao.textContent=textoOriginal;form.reportValidity();return;}
-  const registrada=await enviarInscricao(form);
+  const registrada=await enviarInscricao(form,botao.dataset.pagamento);
   botao.disabled=false;botao.textContent=textoOriginal;
   if(!registrada){mostrar('Não consegui registrar sua inscrição agora. Confira sua internet e tente de novo.');return;}
   mostrar('Inscrição registrada! Finalize o pagamento de R$ 50,00. Seu número de corrida chega por e-mail depois que o pagamento for confirmado.');

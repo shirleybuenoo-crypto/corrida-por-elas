@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Adm Corrida por Elas</title>
-<style>body{font-family:Arial,sans-serif;background:#014c85;color:#fff;margin:0;padding:20px}h1{font-size:24px}.card{background:#fff;color:#123;border-radius:14px;padding:16px;margin:14px 0}input,button,select{font-size:16px;padding:11px;border-radius:10px;border:1px solid #bcd}button{background:#fff;color:#014c85;font-weight:800;border:0;cursor:pointer}.card button{background:#014c85;color:#fff;margin:8px 6px 0 0}.card button.pagar{background:#0a7a33;font-size:18px;padding:14px 18px}.card button.apagar{background:#b3261e}.pago{color:#0a7a33;font-weight:800}.pendente{color:#b26a00;font-weight:800}small{color:#567}.edicao{display:none;margin-top:12px}.edicao label{display:block;font-size:13px;color:#456;margin-top:8px}.edicao input,.edicao select{width:100%;box-sizing:border-box}</style></head>
+<style>body{font-family:Arial,sans-serif;background:#014c85;color:#fff;margin:0;padding:20px}h1{font-size:24px}.card{background:#fff;color:#123;border-radius:14px;padding:16px;margin:14px 0}input,button,select{font-size:16px;padding:11px;border-radius:10px;border:1px solid #bcd}button{background:#fff;color:#014c85;font-weight:800;border:0;cursor:pointer}.card button{background:#014c85;color:#fff;margin:8px 6px 0 0}.card button.pagar{background:#0a7a33;font-size:18px;padding:14px 18px}.card button.apagar{background:#b3261e}.pagto{background:#eef6fd;border:1px solid #bcd;border-radius:10px;padding:10px 12px;margin:10px 0}.pagto label{display:block;font-size:13px;color:#456;margin-top:8px}.pagto input,.pagto select{width:100%;box-sizing:border-box}.pago{color:#0a7a33;font-weight:800}.pendente{color:#b26a00;font-weight:800}small{color:#567}.edicao{display:none;margin-top:12px}.edicao label{display:block;font-size:13px;color:#456;margin-top:8px}.edicao input,.edicao select{width:100%;box-sizing:border-box}</style></head>
 <body><h1>Corrida por Elas 2026</h1><p>Área da criadora: inscritos</p>
 <div id="login"><input id="senha" type="password" placeholder="Senha da adm"> <button onclick="entrar()">Entrar</button></div>
 <p id="msg"></p><div id="lista"></div>
@@ -28,12 +28,19 @@ function mostrar(){
   return `<div class="card"><strong>${i['Numero de corrida']||'Sem número ainda'} · ${i['Nome completo']||''}</strong><br>
   <span class="${pago?'pago':'pendente'}">${i['Status do pagamento']||'Aguardando pagamento'}</span> · ${i['Modalidade']||''} · Camiseta ${i['Tamanho da camiseta']||''}<br>
   Idade ${i['Idade']||''} · Bairro ${i['Bairro']||''}<br>WhatsApp ${i['WhatsApp']||''}<br>E-mail ${i['E-mail']||''}<br>CPF ${i['CPF']||''}<br>
-  <small>Emergência: ${i['Contato de emergencia']||''} ${i['Telefone de emergencia']||''} · Kit retirado: ${i['Kit retirado']||'Não'}</small><br>
+  <small>Emergência: ${i['Contato de emergencia']||''} ${i['Telefone de emergencia']||''} · Kit retirado: ${i['Kit retirado']||'Não'}</small>
+  <div class="pagto"><strong>Forma de pagamento:</strong> ${i['Forma de pagamento']||'Não informada'}<br>
+  <strong>Código da transação:</strong> ${i['Codigo da transacao']||'Ainda não registrado'}
+  <label>Forma de pagamento<select id="p${idx}-forma"><option value="" ${!i['Forma de pagamento']?'selected':''}>Não informada</option><option ${i['Forma de pagamento']==='Pix'?'selected':''}>Pix</option><option ${i['Forma de pagamento']==='Cartão'?'selected':''}>Cartão</option></select></label>
+  <label>Código da transação (cole o código do Pix ou da Cielo)<input id="p${idx}-codigo" value="${String(i['Codigo da transacao']||'').replace(/"/g,'&quot;')}" placeholder="Ex.: código do comprovante"></label>
+  <button onclick="salvarPagamento(${idx})">Salvar forma e código</button></div>
   ${pago?'':`<button class="pagar" onclick="marcarPago(${idx})">Marcar pago e gerar número</button>`}
   <button onclick="document.getElementById('ed${idx}').style.display='block'">Editar</button>
   <button class="apagar" onclick="apagar(${idx})">Apagar inscrito</button>
   <div class="edicao" id="ed${idx}">
    ${CAMPOS.map(([chave,rotulo])=>`<label>${rotulo}<input id="f${idx}-${chave}" value="${String(valores[chave]||'').replace(/"/g,'&quot;')}"></label>`).join('')}
+   <label>Forma de pagamento<select id="f${idx}-formaPagamento"><option value="" ${!i['Forma de pagamento']?'selected':''}>Não informada</option><option ${i['Forma de pagamento']==='Pix'?'selected':''}>Pix</option><option ${i['Forma de pagamento']==='Cartão'?'selected':''}>Cartão</option></select></label>
+   <label>Código da transação<input id="f${idx}-codigoTransacao" value="${String(i['Codigo da transacao']||'').replace(/"/g,'&quot;')}"></label>
    <label>Status do pagamento<select id="f${idx}-status"><option ${pago?'':'selected'}>Aguardando pagamento</option><option ${pago?'selected':''}>Pago</option></select></label>
    <label>Kit retirado<select id="f${idx}-kit"><option ${(i['Kit retirado']||'Não')==='Não'?'selected':''}>Não</option><option ${i['Kit retirado']==='Sim'?'selected':''}>Sim</option></select></label>
    <button onclick="salvar(${idx})">Salvar alterações</button>
@@ -47,13 +54,15 @@ async function atualizar(idx, extras){
 async function marcarPago(idx){
  if(!confirm('Confirmar pagamento de '+(INSCRITOS[idx]['Nome completo']||'')+'? O número de corrida será gerado e enviado por e-mail.'))return;
  document.getElementById('msg').textContent='Gerando número...';
- const dados=await atualizar(idx,{status:'Pago'});
+ const dados=await atualizar(idx,{status:'Pago',formaPagamento:document.getElementById('p'+idx+'-forma').value,codigoTransacao:document.getElementById('p'+idx+'-codigo').value.trim()});
  if(dados.ok){alert('Pago! Número de corrida: '+dados.numero);entrar();}
  else alert('Não consegui marcar pago. Tenta de novo.');
 }
 async function salvar(idx){
  const extras={};
  CAMPOS.forEach(([chave])=>extras[chave]=document.getElementById('f'+idx+'-'+chave).value);
+ extras.formaPagamento=document.getElementById('f'+idx+'-formaPagamento').value;
+ extras.codigoTransacao=document.getElementById('f'+idx+'-codigoTransacao').value.trim();
  extras.status=document.getElementById('f'+idx+'-status').value;
  extras.kit=document.getElementById('f'+idx+'-kit').value;
  document.getElementById('msg').textContent='Salvando...';
@@ -62,6 +71,12 @@ async function salvar(idx){
  else alert('Não consegui salvar. Tenta de novo.');
 }
 
+async function salvarPagamento(idx){
+ document.getElementById('msg').textContent='Salvando pagamento...';
+ const dados=await atualizar(idx,{formaPagamento:document.getElementById('p'+idx+'-forma').value,codigoTransacao:document.getElementById('p'+idx+'-codigo').value.trim()});
+ if(dados.ok){alert('Forma de pagamento e código salvos.');entrar();}
+ else alert('Não consegui salvar. Tenta de novo.');
+}
 async function apagar(idx){
  if(!confirm('Apagar a inscrição de '+(INSCRITOS[idx]['Nome completo']||'')+'? Isso não tem volta.'))return;
  const params=new URLSearchParams({acao:'excluir',senha:SENHA,linha:String(idx+2)});
