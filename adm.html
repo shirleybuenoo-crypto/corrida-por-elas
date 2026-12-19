@@ -3,7 +3,23 @@
 <style>body{font-family:Arial,sans-serif;background:#014c85;color:#fff;margin:0;padding:20px}h1{font-size:24px}.card{background:#fff;color:#123;border-radius:14px;padding:16px;margin:14px 0}input,button,select{font-size:16px;padding:11px;border-radius:10px;border:1px solid #bcd}button{background:#fff;color:#014c85;font-weight:800;border:0;cursor:pointer}.card button{background:#014c85;color:#fff;margin:8px 6px 0 0}.card button.pagar{background:#0a7a33;font-size:18px;padding:14px 18px}.card button.apagar{background:#b3261e}.pagto{background:#eef6fd;border:1px solid #bcd;border-radius:10px;padding:10px 12px;margin:10px 0}.pagto label{display:block;font-size:13px;color:#456;margin-top:8px}.pagto input,.pagto select{width:100%;box-sizing:border-box}.pago{color:#0a7a33;font-weight:800}.pendente{color:#b26a00;font-weight:800}small{color:#567}.edicao{display:none;margin-top:12px}.edicao label{display:block;font-size:13px;color:#456;margin-top:8px}.edicao input,.edicao select{width:100%;box-sizing:border-box}</style></head>
 <body><h1>Corrida por Elas 2026</h1><p>Área da criadora: inscritos</p>
 <div id="login"><input id="senha" type="password" placeholder="Senha da adm"> <button onclick="entrar()">Entrar</button></div>
-<p id="msg"></p><div id="lista"></div>
+<p id="msg"></p>
+<div id="cupons" style="display:none">
+<h2 style="font-size:20px">Cupons de desconto</h2>
+<div class="card">
+ <strong>Criar cupom</strong>
+ <div class="edicao" style="display:block">
+  <label>Código do cupom<input id="cup-codigo" placeholder="Ex.: EQUIPE10" style="text-transform:uppercase"></label>
+  <label>Tipo<select id="cup-tipo"><option value="porcentagem">Porcentagem de desconto</option><option value="cortesia">Cortesia (100%, inscrição grátis)</option></select></label>
+  <label>Percentual de desconto (%)<input id="cup-percentual" type="number" min="1" max="100" placeholder="Ex.: 20"></label>
+  <label>Validade (opcional)<input id="cup-validade" type="date"></label>
+  <label>Quantidade máxima de usos (opcional)<input id="cup-maxusos" type="number" min="1" placeholder="Ex.: 10"></label>
+  <button onclick="criarCupom()">Criar cupom</button>
+ </div>
+</div>
+<div id="listaCupons"></div>
+</div>
+<div id="lista"></div>
 <script>
 const URL_API='https://script.google.com/macros/s/AKfycbxKLKtUo2g8cUCZOEidd3Dnwj_OAUpLXpQGrK40EAkrtxvw8lhzCOON4GIsUv8wXFHuCQ/exec';
 let SENHA='', INSCRITOS=[];
@@ -16,7 +32,7 @@ async function entrar(){
   const dados=await r.json();
   if(!dados.inscritos){document.getElementById('msg').textContent='Senha errada.';return;}
   INSCRITOS=dados.inscritos;
-  document.getElementById('login').style.display='none';
+  document.getElementById('login').style.display='none'; document.getElementById('cupons').style.display='block'; carregarCupons();
   mostrar();
  }catch(e){document.getElementById('msg').textContent='Não consegui carregar. Tenta de novo.';}
 }
@@ -29,7 +45,7 @@ function mostrar(){
   <span class="${pago?'pago':'pendente'}">${i['Status do pagamento']||'Aguardando pagamento'}</span> · ${i['Modalidade']||''} · Camiseta ${i['Tamanho da camiseta']||''}<br>
   Idade ${i['Idade']||''} · Bairro ${i['Bairro']||''}<br>WhatsApp ${i['WhatsApp']||''}<br>E-mail ${i['E-mail']||''}<br>CPF ${i['CPF']||''}<br>
   <small>Emergência: ${i['Contato de emergencia']||''} ${i['Telefone de emergencia']||''} · Kit retirado: ${i['Kit retirado']||'Não'}</small>
-  <div class="pagto"><strong>Forma de pagamento:</strong> ${i['Forma de pagamento']||'Não informada'}<br>
+  <div class="pagto"><strong>Forma de pagamento:</strong> ${i['Forma de pagamento']||'Não informada'}${i['Cupom']?' · Cupom '+i['Cupom']+' ('+(i['Desconto %']||'')+'%) · Valor final '+(i['Valor final']||''):''}<br>
   <strong>Código da transação:</strong> ${i['Codigo da transacao']||'Ainda não registrado'}
   <label>Forma de pagamento<select id="p${idx}-forma"><option value="" ${!i['Forma de pagamento']?'selected':''}>Não informada</option><option ${i['Forma de pagamento']==='Pix'?'selected':''}>Pix</option><option ${i['Forma de pagamento']==='Cartão'?'selected':''}>Cartão</option></select></label>
   <label>Código da transação (cole o código do Pix ou da Cielo)<input id="p${idx}-codigo" value="${String(i['Codigo da transacao']||'').replace(/"/g,'&quot;')}" placeholder="Ex.: código do comprovante"></label>
@@ -45,6 +61,38 @@ function mostrar(){
    <label>Kit retirado<select id="f${idx}-kit"><option ${(i['Kit retirado']||'Não')==='Não'?'selected':''}>Não</option><option ${i['Kit retirado']==='Sim'?'selected':''}>Sim</option></select></label>
    <button onclick="salvar(${idx})">Salvar alterações</button>
   </div></div>`}).join('');
+}
+
+async function carregarCupons(){
+ try{
+  const r=await fetch(URL_API+'?acao=cupons&senha='+encodeURIComponent(SENHA));
+  const d=await r.json();
+  if(!d.cupons){document.getElementById('listaCupons').innerHTML='<div class="card">Cupons ainda não ativados no sistema.</div>';return;}
+  document.getElementById('listaCupons').innerHTML=d.cupons.length?d.cupons.map(c=>`<div class="card"><strong>${c.codigo}</strong> · ${c.tipo==='cortesia'?'Cortesia (100%)':c.percentual+'% de desconto'} · ${c.ativo==='Sim'?'Ativo':'Desativado'}<br><small>Usos: ${c.usos||0}${c.maxUsos?' de '+c.maxUsos:''}${c.validade?' · Validade: '+c.validade:''}</small><br>
+  <button onclick="alternarCupom('${c.codigo}')">${c.ativo==='Sim'?'Desativar':'Ativar'}</button>
+  <button class="apagar" onclick="excluirCupom('${c.codigo}')">Excluir cupom</button></div>`).join(''):'<div class="card">Nenhum cupom criado ainda.</div>';
+ }catch(e){document.getElementById('listaCupons').innerHTML='<div class="card">Não consegui carregar os cupons.</div>';}
+}
+async function criarCupom(){
+ const codigo=document.getElementById('cup-codigo').value.trim().toUpperCase();
+ const tipo=document.getElementById('cup-tipo').value;
+ const percentual=tipo==='cortesia'?100:document.getElementById('cup-percentual').value;
+ if(!codigo||!percentual){alert('Preencha o código e o percentual.');return;}
+ const params=new URLSearchParams({acao:'criarCupom',senha:SENHA,codigo,tipo,percentual,validade:document.getElementById('cup-validade').value,maxUsos:document.getElementById('cup-maxusos').value});
+ const r=await fetch(URL_API+'?'+params.toString()); const d=await r.json();
+ if(d.ok){alert('Cupom '+codigo+' criado!');document.getElementById('cup-codigo').value='';carregarCupons();}
+ else alert(d.mensagem||'Não consegui criar o cupom.');
+}
+async function alternarCupom(codigo){
+ const params=new URLSearchParams({acao:'alternarCupom',senha:SENHA,codigo});
+ const r=await fetch(URL_API+'?'+params.toString()); const d=await r.json();
+ if(d.ok)carregarCupons(); else alert('Não consegui alterar o cupom.');
+}
+async function excluirCupom(codigo){
+ if(!confirm('Excluir o cupom '+codigo+'?'))return;
+ const params=new URLSearchParams({acao:'excluirCupom',senha:SENHA,codigo});
+ const r=await fetch(URL_API+'?'+params.toString()); const d=await r.json();
+ if(d.ok)carregarCupons(); else alert('Não consegui excluir o cupom.');
 }
 async function atualizar(idx, extras){
  const params=new URLSearchParams({acao:'atualizar',senha:SENHA,linha:String(idx+2),...extras});
