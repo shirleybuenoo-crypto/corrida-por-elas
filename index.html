@@ -197,7 +197,7 @@ footer{background:var(--azul2);color:#d8ecfb;text-align:center;padding:30px 20px
           <label for="compCpf">CPF usado na inscrição</label>
           <input id="compCpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00">
           <label for="compArquivo">Comprovante de pagamento (foto ou PDF, até 5 MB) *</label>
-          <input id="compArquivo" type="file" accept="image/*,application/pdf" required>
+          <input id="compArquivo" type="file" accept="image/*,application/pdf">
           <button class="btn-enviar-comp" type="button" id="enviarComprovante">Enviar comprovante para conferência</button>
           <div class="comp-msg" id="compMsg" role="status"></div>
           <div class="obrigada" id="obrigada" hidden>
@@ -282,7 +282,15 @@ async function enviarInscricao(form,formaPagamento){
 document.querySelectorAll('[data-pagamento]').forEach(botao=>botao.addEventListener('click',async()=>{
   botao.disabled=true; const textoOriginal=botao.textContent; botao.textContent='Registrando sua inscrição...';
   const form=document.getElementById('formInscricao');
-  if(!form.checkValidity()){botao.disabled=false;botao.textContent=textoOriginal;form.reportValidity();return;}
+  // Comprovante é obrigatório só depois do pagamento: a validação de Pix/Cartão
+  // ignora completamente o painel de comprovante para não bloquear a inscrição.
+  const camposComprovante=new Set(['compEmail','compCpf','compArquivo']);
+  let campoInvalido=null;
+  for(const campo of form.elements){
+    if(camposComprovante.has(campo.id))continue;
+    if(campo.willValidate&&!campo.checkValidity()){campoInvalido=campo;break;}
+  }
+  if(campoInvalido){botao.disabled=false;botao.textContent=textoOriginal;campoInvalido.reportValidity();return;}
   const registrada=await enviarInscricao(form,botao.dataset.pagamento);
   botao.disabled=false;botao.textContent=textoOriginal;
   if(!registrada){mostrar('Não consegui registrar sua inscrição agora. Confira sua internet e tente de novo.');return;}
