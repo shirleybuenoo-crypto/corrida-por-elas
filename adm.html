@@ -65,6 +65,8 @@ function resumoPagamento(i){
  const comp=String(i['Comprovante de pagamento']||'').trim();
  if(/^https:\/\//.test(comp))linhas.push('<strong>Comprovante:</strong> recebido ✅ · número gerado ao anexar, pagamento aguardando sua conferência <a href="'+esc(comp)+'" target="_blank" rel="noopener" style="display:inline-block;background:#0a7a33;color:#fff;font-weight:800;padding:8px 14px;border-radius:999px;text-decoration:none;margin-top:4px">Ver comprovante</a>');
  else linhas.push('<strong>Comprovante:</strong> ainda não enviado');
+ const conf=String(i['Conferido pelo financeiro']||'').trim().toLowerCase()==='sim';
+ linhas.push(conf?'<strong>Conferido pelo financeiro:</strong> Sim ✅'+(dataBr(i['Data da conferência'])?' em '+dataBr(i['Data da conferência']):''):'<strong>Conferido pelo financeiro:</strong> ainda não');
  return linhas.join('<br>');
 }
 async function entrar(){
@@ -99,6 +101,8 @@ function mostrar(){
    ${camposPagamento('f'+idx,i)}
    <label>Status do pagamento<select id="f${idx}-status"><option ${pago?'':'selected'}>Aguardando pagamento</option><option ${pago?'selected':''}>Pago</option></select></label>
    <label>Kit retirado<select id="f${idx}-kit"><option ${(i['Kit retirado']||'Não')==='Não'?'selected':''}>Não</option><option ${i['Kit retirado']==='Sim'?'selected':''}>Sim</option></select></label>
+   <label>Conferido pelo financeiro<select id="f${idx}-conferido"><option ${String(i['Conferido pelo financeiro']||'').trim().toLowerCase()==='sim'?'':'selected'}>Não</option><option ${String(i['Conferido pelo financeiro']||'').trim().toLowerCase()==='sim'?'selected':''}>Sim</option></select></label>
+   <label>Data da conferência<input id="f${idx}-dataConferencia" type="date" value="${dataInput(i['Data da conferência'])}"></label>
    <button onclick="salvar(${idx})">Salvar alterações</button>
   </div></div>`}).join('');
  INSCRITOS.forEach((_,idx)=>{alternarCampos('p'+idx);alternarCampos('f'+idx);});
@@ -153,6 +157,8 @@ async function salvar(idx){
  Object.assign(extras,coletarPagamento('f'+idx));
  extras.status=document.getElementById('f'+idx+'-status').value;
  extras.kit=document.getElementById('f'+idx+'-kit').value;
+ extras.conferidoFinanceiro=document.getElementById('f'+idx+'-conferido').value;
+ extras.dataConferencia=document.getElementById('f'+idx+'-dataConferencia').value;
  document.getElementById('msg').textContent='Salvando...';
  const dados=await atualizar(idx,extras);
  if(dados.ok){alert('Alterações salvas.'+(extras.status==='Pago'?' Número de corrida: '+dados.numero:''));entrar();}

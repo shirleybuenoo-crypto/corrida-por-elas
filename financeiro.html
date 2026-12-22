@@ -1,0 +1,59 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Financeiro Corrida por Elas</title>
+<style>body{font-family:Arial,sans-serif;background:#014c85;color:#fff;margin:0;padding:20px}h1{font-size:24px;margin-bottom:4px}.sub{opacity:.9;margin-top:0}.card{background:#fff;color:#123;border-radius:14px;padding:16px;margin:14px 0}input,button{font-size:16px;padding:11px;border-radius:10px;border:1px solid #bcd}button{background:#fff;color:#014c85;font-weight:800;border:0;cursor:pointer}.card button{background:#014c85;color:#fff;margin:8px 6px 0 0}.card button.conferido-btn{background:#0a7a33;font-size:18px;padding:14px 18px;width:100%}.numero{font-size:34px;font-weight:900;color:#014c85;line-height:1}.nome{font-size:19px;font-weight:800}.pagto{background:#eef6fd;border:1px solid #bcd;border-radius:10px;padding:10px 12px;margin:10px 0;line-height:1.55}.ok{color:#0a7a33;font-weight:800;font-size:18px}.pendente{color:#b26a00;font-weight:800}a.comp{display:inline-block;background:#0a7a33;color:#fff;font-weight:800;padding:10px 16px;border-radius:999px;text-decoration:none;margin-top:6px}small{color:#567}</style></head>
+<body><h1>Corrida por Elas</h1><p class="sub">Área do financeiro: conferir pagamentos</p>
+<div id="login"><input id="senha" type="password" placeholder="Senha do financeiro" autocomplete="current-password"> <button onclick="entrar()">Entrar</button></div>
+<p id="msg"></p>
+<div id="lista"></div>
+<script>
+const URL_API='https://script.google.com/macros/s/AKfycbxKLKtUo2g8cUCZOEidd3Dnwj_OAUpLXpQGrK40EAkrtxvw8lhzCOON4GIsUv8wXFHuCQ/exec';
+let SENHA='', ITENS=[];
+function esc(v){return String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
+async function entrar(){
+ SENHA=document.getElementById('senha').value.trim();
+ document.getElementById('msg').textContent='Carregando...';
+ try{
+  const r=await fetch(URL_API+'?acao=financeiroLista&senha='+encodeURIComponent(SENHA));
+  const dados=await r.json();
+  if(!dados.ok||!dados.itens){
+   document.getElementById('msg').textContent=dados.erro==='financeiro_nao_configurado'?'Área do financeiro ainda não liberada. Fale com a Shirley.':'Senha errada.';
+   return;
+  }
+  ITENS=dados.itens;
+  document.getElementById('login').style.display='none';
+  mostrar();
+ }catch(e){document.getElementById('msg').textContent='Não consegui carregar. Tenta de novo.';}
+}
+function mostrar(){
+ const pendentes=ITENS.filter(i=>!i.conferido).length;
+ document.getElementById('msg').textContent=ITENS.length+' inscrição(ões) · '+pendentes+' aguardando conferência';
+ document.getElementById('lista').innerHTML=ITENS.map((i,idx)=>{
+  const forma=i.formaPagamento||'Não informada';
+  let linhas=['<strong>Forma de pagamento:</strong> '+esc(forma)];
+  if(i.valor)linhas.push('<strong>Valor:</strong> '+esc(i.valor));
+  if(i.dataPagamento)linhas.push('<strong>Data do pagamento:</strong> '+esc(i.dataPagamento));
+  if(forma==='Pix'&&i.nomePagador)linhas.push('<strong>Pagador:</strong> '+esc(i.nomePagador));
+  if(forma==='Cartão'&&i.codigoAutorizacao)linhas.push('<strong>Código de autorização:</strong> '+esc(i.codigoAutorizacao));
+  if(forma==='Cartão'&&i.bandeira)linhas.push('<strong>Bandeira:</strong> '+esc(i.bandeira));
+  linhas.push(i.comprovante?'<strong>Comprovante:</strong> recebido<br><a class="comp" href="'+esc(i.comprovante)+'" target="_blank" rel="noopener">Ver comprovante</a>':'<strong>Comprovante:</strong> ainda não enviado');
+  return `<div class="card">
+  <div class="numero">${esc(i.numero||'Sem número')}</div>
+  <div class="nome">${esc(i.nome||'')}</div>
+  <div class="pagto">${linhas.join('<br>')}</div>
+  ${i.conferido?`<div class="ok">Conferido ✅${i.dataConferencia?' em '+esc(i.dataConferencia):''}</div>`
+               :`<div class="pendente">Aguardando conferência</div><button class="conferido-btn" onclick="marcarConferido(${idx})">Conferido</button>`}
+  </div>`}).join('')||'<div class="card">Nenhuma inscrição ainda.</div>';
+}
+async function marcarConferido(idx){
+ const i=ITENS[idx];
+ if(!confirm('Confirmar que o pagamento de '+(i.nome||'')+' (número '+(i.numero||'sem número')+') foi conferido?'))return;
+ document.getElementById('msg').textContent='Salvando conferência...';
+ try{
+  const params=new URLSearchParams({acao:'financeiroConferido',senha:SENHA,linha:String(i.linha)});
+  const r=await fetch(URL_API+'?'+params.toString());
+  const dados=await r.json();
+  if(dados.ok){i.conferido=true;i.dataConferencia=dados.dataConferencia||'';mostrar();}
+  else{alert(dados.mensagem||'Não consegui marcar conferido. Tenta de novo.');mostrar();}
+ }catch(e){alert('Não consegui marcar conferido. Confira a internet e tenta de novo.');mostrar();}
+}
+</script></body></html>
