@@ -92,7 +92,10 @@ function mostrar(){
   <small>Emergência: ${i['Contato de emergencia']||''} ${i['Telefone de emergencia']||''} · Kit retirado: ${i['Kit retirado']||'Não'}</small>
   <div class="pagto">${resumoPagamento(i)}
   ${camposPagamento('p'+idx,i)}
-  <button onclick="salvarPagamento(${idx})">Salvar pagamento</button></div>
+  <button onclick="salvarPagamento(${idx})">Salvar pagamento</button>
+  <label>Anexar comprovante pelo Adm (foto ou PDF, até 5 MB)<input id="comp${idx}" type="file" accept="image/*,application/pdf"></label>
+  <button onclick="anexarComprovanteAdm(${idx})">${/^https:\/\//.test(String(i['Comprovante de pagamento']||''))?'Substituir comprovante pelo Adm':'Anexar comprovante pelo Adm'}</button>
+  <div id="compmsg${idx}"></div></div>
   ${pago?'':`<button class="pagar" onclick="marcarPago(${idx})">${i['Numero de corrida']?'Confirmar pagamento conferido':'Marcar pago e gerar número'}</button>`}
   <button onclick="document.getElementById('ed${idx}').style.display='block'">Editar</button>
   <button class="apagar" onclick="apagar(${idx})">Apagar inscrito</button>
@@ -170,6 +173,22 @@ async function salvarPagamento(idx){
  const dados=await atualizar(idx,coletarPagamento('p'+idx));
  if(dados.ok){alert('Pagamento salvo.');entrar();}
  else alert('Não consegui salvar. Tenta de novo.');
+}
+async function anexarComprovanteAdm(idx){
+ const arquivo=document.getElementById('comp'+idx).files[0];
+ const msg=document.getElementById('compmsg'+idx);
+ if(!arquivo){msg.textContent='Escolha a foto ou o PDF do comprovante primeiro.';return;}
+ if(!(/^image\//.test(arquivo.type)||arquivo.type==='application/pdf')){msg.textContent='Envie uma foto (imagem) ou um PDF do comprovante, por favor.';return;}
+ if(arquivo.size>5*1024*1024){msg.textContent='O comprovante ficou grande demais (máximo 5 MB). Envie uma foto mais leve ou um PDF menor.';return;}
+ if(!confirm('Anexar este comprovante para '+(INSCRITOS[idx]['Nome completo']||'')+'? O número de corrida é gerado na hora se ainda não houver, e o financeiro confere depois.'))return;
+ msg.textContent='Enviando comprovante...';
+ try{
+  const base64=await new Promise((resolve,reject)=>{const leitor=new FileReader();leitor.onload=()=>resolve(String(leitor.result).split(',')[1]||'');leitor.onerror=reject;leitor.readAsDataURL(arquivo);});
+  const r=await fetch(URL_API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({acao:'anexarComprovanteAdm',senha:SENHA,linha:idx+2,nomeArquivo:arquivo.name,tipoArquivo:arquivo.type,tamanho:arquivo.size,arquivoBase64:base64})});
+  const d=await r.json();
+  if(d.ok){alert('Comprovante anexado! Número de corrida: '+(d.numero||'')+'. Aguardando conferência do financeiro.');entrar();}
+  else msg.textContent=d.mensagem||'Não consegui anexar. Tenta de novo.';
+ }catch(e){msg.textContent='Não consegui anexar. Confira a internet e tenta de novo.';}
 }
 async function apagar(idx){
  if(!confirm('Apagar a inscrição de '+(INSCRITOS[idx]['Nome completo']||'')+'? Isso não tem volta.'))return;
