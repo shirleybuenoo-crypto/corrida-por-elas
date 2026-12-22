@@ -62,6 +62,9 @@ function resumoPagamento(i){
  if(forma==='Pix'&&i['Nome do pagador'])linhas.push('<strong>Pagador:</strong> '+esc(i['Nome do pagador']));
  if(forma==='Cartão'&&i['Codigo da transacao'])linhas.push('<strong>Código de autorização:</strong> '+esc(i['Codigo da transacao']));
  if(forma==='Cartão'&&i['Bandeira do cartão'])linhas.push('<strong>Bandeira:</strong> '+esc(i['Bandeira do cartão']));
+ const comp=String(i['Comprovante de pagamento']||'').trim();
+ if(/^https:\/\//.test(comp))linhas.push('<strong>Comprovante:</strong> recebido ✅ · número gerado ao anexar, pagamento aguardando sua conferência <a href="'+esc(comp)+'" target="_blank" rel="noopener" style="display:inline-block;background:#0a7a33;color:#fff;font-weight:800;padding:8px 14px;border-radius:999px;text-decoration:none;margin-top:4px">Ver comprovante</a>');
+ else linhas.push('<strong>Comprovante:</strong> ainda não enviado');
  return linhas.join('<br>');
 }
 async function entrar(){
@@ -88,7 +91,7 @@ function mostrar(){
   <div class="pagto">${resumoPagamento(i)}
   ${camposPagamento('p'+idx,i)}
   <button onclick="salvarPagamento(${idx})">Salvar pagamento</button></div>
-  ${pago?'':`<button class="pagar" onclick="marcarPago(${idx})">Marcar pago e gerar número</button>`}
+  ${pago?'':`<button class="pagar" onclick="marcarPago(${idx})">${i['Numero de corrida']?'Confirmar pagamento conferido':'Marcar pago e gerar número'}</button>`}
   <button onclick="document.getElementById('ed${idx}').style.display='block'">Editar</button>
   <button class="apagar" onclick="apagar(${idx})">Apagar inscrito</button>
   <div class="edicao" id="ed${idx}">
@@ -138,7 +141,7 @@ async function atualizar(idx, extras){
  return r.json();
 }
 async function marcarPago(idx){
- if(!confirm('Confirmar pagamento de '+(INSCRITOS[idx]['Nome completo']||'')+'? O número de corrida será gerado e enviado por e-mail.'))return;
+ if(!confirm('Confirmar pagamento de '+(INSCRITOS[idx]['Nome completo']||'')+'? '+(INSCRITOS[idx]['Numero de corrida']?'O número '+INSCRITOS[idx]['Numero de corrida']+' já foi gerado ao anexar o comprovante e será mantido.':'O número de corrida será gerado.')+' A confirmação será enviada por e-mail. Se o comprovante for inválido, não confirme: edite ou apague a inscrição.'))return;
  document.getElementById('msg').textContent='Gerando número...';
  const dados=await atualizar(idx,{status:'Pago',...coletarPagamento('p'+idx)});
  if(dados.ok){alert('Pago! Número de corrida: '+dados.numero);entrar();}
