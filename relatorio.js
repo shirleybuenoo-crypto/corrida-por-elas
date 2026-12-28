@@ -50,10 +50,10 @@
   document.addEventListener('click', function (ev) {
     var t = ev.target && ev.target.closest ? ev.target.closest('a,button') : null;
     if (!t) return;
-    var pagamento = t.getAttribute ? t.getAttribute('data-pagamento') : null;
+    var pagamento = t.getAttribute ? (t.getAttribute('data-pagamento') || '').toLowerCase() : '';
     if (t.id === 'copiarPix') bater('cliques-copiar-pix');
     else if (pagamento === 'pix') bater('cliques-pagar-pix');
-    else if (pagamento === 'cartao') bater('cliques-pagar-cartao');
+    else if (pagamento.indexOf('cart') === 0) bater('cliques-pagar-cartao');
     else if (t.getAttribute && t.getAttribute('href') === '#inscricao') bater('cliques-inscrever');
   }, true);
 
@@ -68,19 +68,25 @@
   observarHidden('pixPainel', 'corrida-formulario-contado', 'formulario-concluido');
   observarHidden('obrigada', 'corrida-inscricao-contada', 'inscricao-concluida');
 
-  var aviso = document.getElementById('aviso');
-  if (aviso) {
-    var checarAviso = function () {
-      var texto = aviso.textContent || '';
-      if (texto.indexOf('Inscrição registrada') === 0 || texto.indexOf('Inscrição cortesia confirmada') === 0) {
-        umaVez('corrida-formulario-contado', 'formulario-concluido');
-      }
-      if (texto.indexOf('Inscrição cortesia confirmada') === 0) {
-        umaVez('corrida-inscricao-contada', 'inscricao-concluida');
-      }
-    };
-    new MutationObserver(checarAviso).observe(aviso, { childList: true, characterData: true, subtree: true });
+  function observarTexto(id, checar) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    new MutationObserver(function () { checar(el.textContent || ''); })
+      .observe(el, { childList: true, characterData: true, subtree: true });
   }
+  observarTexto('aviso', function (texto) {
+    if (texto.indexOf('Inscrição registrada') === 0 || texto.indexOf('Inscrição cortesia confirmada') === 0) {
+      umaVez('corrida-formulario-contado', 'formulario-concluido');
+    }
+    if (texto.indexOf('Inscrição cortesia confirmada') === 0) {
+      umaVez('corrida-inscricao-contada', 'inscricao-concluida');
+    }
+  });
+  observarTexto('compMsg', function (texto) {
+    if (texto.indexOf('Comprovante recebido') === 0) {
+      umaVez('corrida-inscricao-contada', 'inscricao-concluida');
+    }
+  });
 
   function painel() {
     document.title = 'Números — Corrida por Elas';
