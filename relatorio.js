@@ -93,7 +93,7 @@
     var agora = new Date().toLocaleString('pt-BR');
     document.body.innerHTML =
       '<main style="font-family:Arial,Helvetica,sans-serif;max-width:860px;margin:0 auto;padding:28px 18px 48px;color:#17324a">' +
-      '<h1 style="color:#00325e;margin:0 0 8px">🏃‍♀️ Corrida por Elas — números</h1>' +
+      '<h1 style="color:#00325e;margin:0 0 8px;font-size:32px;line-height:1.2">🏃‍♀️ Corrida por Elas — números</h1>' +
       '<p style="margin:0 0 4px">Visitas contam <strong>1 por sessão</strong>. Esta página do painel <strong>não</strong> conta visita.</p>' +
       '<p style="margin:0 0 20px;color:#5b7183">Atualizado em ' + agora + ' · Contador gratuito Abacus</p>' +
       '<div id="grade" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px">Carregando…</div>' +
