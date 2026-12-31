@@ -231,7 +231,7 @@ footer{background:var(--azul2);color:#d8ecfb;text-align:center;padding:30px 20px
 <p style="margin:0;font-size:17px;line-height:1.9">WhatsApp: <a href="https://wa.me/5571991626294" style="color:#fff;font-weight:800;text-decoration:underline">71 99162-6294</a><br>Instagram: <a href="https://instagram.com/unijorge_laurodefreitas" style="color:#fff;font-weight:800;text-decoration:underline">@unijorge_laurodefreitas</a></p>
 </footer>
 <script>
-const CONFIG={valor:"50.00",pixChave:"unidade.psb@osaprovadoscursos.com.br",pixCodigo:"00020126880014br.gov.bcb.pix0136unidade.psb@osaprovadoscursos.com.br0226Corrida por Elas inscricao520400005303986540550.005802BR5924UNIDADE PSB OS APROVADOS6013LAURO FREITAS62180514CORRIDAPORELAS6304FA4A",cartaoUrl:"https://cielolink.com.br/4AGeTvX",inscricaoUrl:"https://script.google.com/macros/s/AKfycbxKLKtUo2g8cUCZOEidd3Dnwj_OAUpLXpQGrK40EAkrtxvw8lhzCOON4GIsUv8wXFHuCQ/exec"};
+const CONFIG={valor:"50.00",pixChave:"unidade.psb@osaprovadoscursos.com.br",pixCodigo:"00020126880014br.gov.bcb.pix0136unidade.psb@osaprovadoscursos.com.br0226Corrida por Elas inscricao520400005303986540550.005802BR5924UNIDADE PSB OS APROVADOS6013LAURO FREITAS62180514CORRIDAPORELAS6304FA4A",cartaoUrls:{50:"https://cielolink.com.br/4AGeTvX",70:"https://cielolink.com.br/4AQnOuE",100:"https://cielolink.com.br/4apoHzv"},inscricaoUrl:"https://script.google.com/macros/s/AKfycbxKLKtUo2g8cUCZOEidd3Dnwj_OAUpLXpQGrK40EAkrtxvw8lhzCOON4GIsUv8wXFHuCQ/exec"};
 const aviso=document.getElementById('aviso');
 function mostrar(texto){aviso.textContent=texto;aviso.style.display='block';aviso.scrollIntoView({behavior:'smooth',block:'center'});}
 let formaEnviada='';
@@ -255,7 +255,7 @@ function atualizarValor(){
    det.innerHTML='<s>'+fmt(valorLote())+'</s> com cupom '+cupomAplicado.codigo+' ('+cupomAplicado.percentual+'% de desconto)';
    if(v===0){btnPix.textContent='Confirmar inscrição cortesia';btnCartao.disabled=true;btnCartao.style.opacity=.45;det.innerHTML+='<br>Cortesia: sem pagamento, inscrição confirmada.';}
    else{btnPix.textContent='Pagar com Pix';btnCartao.disabled=true;btnCartao.style.opacity=.45;det.innerHTML+='<br>Com cupom, o pagamento é pelo Pix (o pagamento com cupom é pelo Pix).';}
- }else{det.textContent='';btnPix.textContent='Pagar com Pix';const cartaoOk=v===50;btnCartao.disabled=!cartaoOk;btnCartao.style.opacity=cartaoOk?1:.45;if(!cartaoOk)det.textContent='Neste lote, pagamento pelo Pix.';}
+ }else{det.textContent='';btnPix.textContent='Pagar com Pix';const cartaoOk=!!CONFIG.cartaoUrls[v];btnCartao.disabled=!cartaoOk;btnCartao.style.opacity=cartaoOk?1:.45;if(!cartaoOk)det.textContent='Neste lote, pagamento pelo Pix.';}
 }
 document.getElementById('aplicarCupom').addEventListener('click',async()=>{
  const codigo=document.getElementById('cupom').value.trim().toUpperCase();
