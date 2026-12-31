@@ -341,7 +341,7 @@ document.getElementById('enviarComprovante').addEventListener('click',async()=>{
   botao.disabled=true; const textoOriginal=botao.textContent; botao.textContent='Enviando comprovante...';
   try{
     const base64=await new Promise((resolve,reject)=>{const leitor=new FileReader();leitor.onload=()=>resolve(String(leitor.result).split(',')[1]||'');leitor.onerror=reject;leitor.readAsDataURL(arquivo);});
-    const r=await fetch(CONFIG.inscricaoUrl,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({acao:'enviarComprovante',email,cpf,nomeArquivo:arquivo.name,tipoArquivo:arquivo.type,tamanho:arquivo.size,arquivoBase64:base64})});
+    botao.textContent='Lendo comprovante...'; const leitura=await lerComprovanteCorrida(arquivo); const hash=await hashArquivoCorrida(arquivo); botao.textContent='Enviando comprovante...'; const r=await fetch(CONFIG.inscricaoUrl,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({acao:'enviarComprovante',email,cpf,nomeArquivo:arquivo.name,tipoArquivo:arquivo.type,tamanho:arquivo.size,arquivoBase64:base64,leituraComprovante:leitura,hashComprovante:hash})});
     const d=await r.json();
     if(d.ok){compMensagem('Comprovante recebido! ✅ Obrigada por apoiar essa causa!',true);botao.textContent='Comprovante enviado ✅';document.getElementById('numeroGerado').textContent=d.numero||'';const ob=document.getElementById('obrigada');ob.hidden=false;ob.scrollIntoView({behavior:'smooth',block:'center'});return;}
     compMensagem(d.mensagem||'Não consegui enviar agora. Confira os dados e tente de novo.',false);
@@ -350,5 +350,5 @@ document.getElementById('enviarComprovante').addEventListener('click',async()=>{
 });
 </script>
 <script src="relatorio.js?v=2"></script>
-</body>
+<script src="comprovante-ocr.js"></script></body>
 </html>
