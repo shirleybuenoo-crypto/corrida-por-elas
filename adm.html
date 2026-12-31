@@ -81,13 +81,13 @@ async function entrar(){
   mostrar();
  }catch(e){document.getElementById('msg').textContent='Não consegui carregar. Tenta de novo.';}
 }
-function dadosCompletos(i){const f=i['Forma de pagamento']||'';return !!(i['Valor do comprovante']&&i['Data do pagamento']&&((f==='Pix'&&i['Nome do pagador'])||(f==='Cartão'&&i['Codigo da transacao'])));}
+function dadosCompletos(i){const f=i['Forma de pagamento']||'';return !!((i['Valor do comprovante']||i['Valor final']||i['Valor'])&&i['Data do pagamento']&&((f==='Pix'&&i['Nome do pagador'])||(f==='Cartão'&&i['Codigo da transacao'])));}
 function telaDe(i){
  if(String(i['Inscrição cancelada']||'').trim().toLowerCase()==='sim')return 'cancelada';
  const status=String(i['Status do pagamento']||'').trim().toLowerCase();
  const conf=String(i['Conferido pelo financeiro']||'').trim().toLowerCase()==='sim';
  const comp=/^https:\/\//.test(String(i['Comprovante de pagamento']||''));
- if(conf||(status==='pago'&&!comp)||(status==='pago'&&comp&&dadosCompletos(i)))return 'confirmada';
+ if(conf||(status==='pago'&&!comp))return 'confirmada';
  if(!comp)return 'tela1';
  return dadosCompletos(i)?'tela2':'tela3';
 }
