@@ -26,8 +26,8 @@ async function entrar(){
 }
 function mostrar(){
  const pendentes=ITENS.filter(i=>!i.conferido).length;
- document.getElementById('msg').textContent=ITENS.length+' comprovante(s) aguardando baixa do financeiro';
- document.getElementById('lista').innerHTML=ITENS.map((i,idx)=>{
+ const baixa=ITENS.filter(i=>i.tela!=='tela1').length, faltam=ITENS.filter(i=>i.tela==='tela1').length; document.getElementById('msg').textContent=baixa+' aguardando baixa · '+faltam+' faltando enviar comprovante';
+ const ordenados=[...ITENS].sort((a,b)=>(a.tela==='tela1')-(b.tela==='tela1')); document.getElementById('lista').innerHTML=ordenados.map((i)=>{ const idx=ITENS.indexOf(i);
   const forma=i.formaPagamento||'Não informada';
   let linhas=['<strong>Forma de pagamento:</strong> '+esc(forma)];
   if(i.valor)linhas.push('<strong>Valor:</strong> '+esc(i.valor));
@@ -40,7 +40,7 @@ function mostrar(){
   <div class="numero">${esc(i.numero||'Sem número')}</div>
   <div class="nome">${esc(i.nome||'')}</div>
   <div class="pagto">${linhas.join('<br>')}</div>
-  ${i.conferido?`<div class="ok">Conferido ✅${i.dataConferencia?' em '+esc(i.dataConferencia):''}</div>`
+  ${i.tela==='tela1'?`<div class="pendente">Falta enviar o comprovante</div>`:i.conferido?`<div class="ok">Conferido ✅${i.dataConferencia?' em '+esc(i.dataConferencia):''}</div>`
                :`<div class="pendente">Aguardando baixa</div><button class="conferido-btn" onclick="marcarConferido(${idx})">Confirmar pagamento conferido</button><button style="background:#b3261e;color:#fff;width:100%" onclick="recusar(${idx})">Recusar comprovante</button>`}
   </div>`}).join('')||'<div class="card">Nenhuma inscrição ainda.</div>';
 }
