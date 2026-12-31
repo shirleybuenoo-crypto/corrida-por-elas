@@ -78,7 +78,7 @@ async function entrar(){
   if(!dados.inscritos){document.getElementById('msg').textContent='Senha errada.';return;}
   INSCRITOS=dados.inscritos;
   document.getElementById('login').style.display='none'; document.getElementById('cupons').style.display='block'; carregarCupons();
-  mostrar();
+  mostrar(); lerComprovantesAntigos();
  }catch(e){document.getElementById('msg').textContent='Não consegui carregar. Tenta de novo.';}
 }
 function dadosCompletos(i){const f=i['Forma de pagamento']||'';return !!((i['Valor do comprovante']||i['Valor final']||i['Valor'])&&i['Data do pagamento']&&((f==='Pix'&&i['Nome do pagador'])||(f==='Cartão'&&i['Codigo da transacao'])));}
@@ -120,6 +120,28 @@ function cartao(i,idx,tela){
   <label>Data da conferência<input id="f${idx}-dataConferencia" type="date" value="${dataInput(i['Data da conferência'])}"></label>
   <button onclick="salvar(${idx})">Salvar alterações</button>
  </div></div>`;
+}
+
+const OCR_TENTADOS=new Set(); let OCR_RODANDO=false;
+async function lerComprovantesAntigos(){
+ if(OCR_RODANDO)return; OCR_RODANDO=true;
+ const pendentes=INSCRITOS.map((i,idx)=>[i,idx]).filter(([i,idx])=>telaDe(i)==='tela3'&&!OCR_TENTADOS.has(idx));
+ for(const [i,idx] of pendentes){
+  OCR_TENTADOS.add(idx);
+  document.getElementById('msg').textContent='Lendo comprovante de '+(i['Nome completo']||'')+' automaticamente...';
+  try{
+   const r=await fetch(URL_API+'?'+new URLSearchParams({acao:'baixarComprovante',senha:SENHA,linha:String(idx+2)}));
+   const d=await r.json(); if(!d.ok)continue;
+   const bytes=Uint8Array.from(atob(d.base64),c=>c.charCodeAt(0));
+   const arquivo=new File([bytes],d.nome||'comprovante',{type:d.tipo||'image/jpeg'});
+   const leitura=await lerComprovanteCorrida(arquivo);
+   if(leitura && leitura.formaPagamento){
+    await atualizar(idx,{valorComprovante:leitura.valor||i['Valor final']||i['Valor']||'',formaPagamento:leitura.formaPagamento,dataPagamento:leitura.dataPagamento||'',nomePagador:leitura.nomePagador||'',codigoTransacao:leitura.codigoAutorizacao||leitura.codigoTransacao||'',bandeiraCartao:leitura.bandeira||'',leituraAutomatica:'Sim'});
+   }
+  }catch(e){}
+ }
+ OCR_RODANDO=false;
+ if(pendentes.length)entrar();
 }
 function mostrar(){
  const grupos={tela1:[],tela2:[],tela3:[],confirmada:[],cancelada:[]};
