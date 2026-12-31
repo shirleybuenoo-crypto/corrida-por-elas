@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Adm Corrida por Elas</title>
-<style>body{font-family:Arial,sans-serif;background:#014c85;color:#fff;margin:0;padding:20px}h1{font-size:24px}.card{background:#fff;color:#123;border-radius:14px;padding:16px;margin:14px 0}input,button,select{font-size:16px;padding:11px;border-radius:10px;border:1px solid #bcd}button{background:#fff;color:#014c85;font-weight:800;border:0;cursor:pointer}.card button{background:#014c85;color:#fff;margin:8px 6px 0 0}.card button.pagar{background:#0a7a33;font-size:18px;padding:14px 18px}.card button.apagar{background:#b3261e}.pagto{background:#eef6fd;border:1px solid #bcd;border-radius:10px;padding:10px 12px;margin:10px 0}.pagto label{display:block;font-size:13px;color:#456;margin-top:8px}.pagto input,.pagto select{width:100%;box-sizing:border-box}.pago{color:#0a7a33;font-weight:800}.pendente{color:#b26a00;font-weight:800}small{color:#567}.edicao{display:none;margin-top:12px}.edicao label{display:block;font-size:13px;color:#456;margin-top:8px}.edicao input,.edicao select{width:100%;box-sizing:border-box}</style></head>
+<style>body{font-family:Arial,sans-serif;background:#014c85;color:#fff;margin:0;padding:20px}h1{font-size:24px}.card{background:#fff;color:#123;border-radius:14px;padding:16px;margin:14px 0}input,button,select{font-size:16px;padding:11px;border-radius:10px;border:1px solid #bcd}button{background:#fff;color:#014c85;font-weight:800;border:0;cursor:pointer}.card button{background:#014c85;color:#fff;margin:8px 6px 0 0}.card button.pagar{background:#0a7a33;font-size:18px;padding:14px 18px}.card button.apagar{background:#b3261e}.pagto{background:#eef6fd;border:1px solid #bcd;border-radius:10px;padding:10px 12px;margin:10px 0}.resumo{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}.resumo div{background:#fff;color:#123;border-radius:14px;padding:14px;text-align:center}.resumo b{display:block;font-size:30px;color:#014c85}h2.tela{margin:26px 0 4px}.alerta{background:#fff4e0;border:1px solid #f0c36d;border-radius:10px;padding:10px;margin:10px 0;color:#7a4b00;font-weight:700}.whats{display:inline-block;background:#0a7a33;color:#fff!important;padding:11px 16px;border-radius:999px;text-decoration:none;font-weight:800;margin-top:8px}.pagto label{display:block;font-size:13px;color:#456;margin-top:8px}.pagto input,.pagto select{width:100%;box-sizing:border-box}.pago{color:#0a7a33;font-weight:800}.pendente{color:#b26a00;font-weight:800}small{color:#567}.edicao{display:none;margin-top:12px}.edicao label{display:block;font-size:13px;color:#456;margin-top:8px}.edicao input,.edicao select{width:100%;box-sizing:border-box}</style></head>
 <body><h1>Corrida por Elas 2026</h1><p>Área da criadora: inscritos</p>
 <div id="login"><input id="senha" type="password" placeholder="Senha da adm"> <button onclick="entrar()">Entrar</button></div>
 <p id="msg"></p>
@@ -19,7 +19,7 @@
 </div>
 <div id="listaCupons"></div>
 </div>
-<div id="lista"></div>
+<div id="resumo"></div><div id="lista"></div><script src="comprovante-ocr.js"></script>
 <script>
 const URL_API='https://script.google.com/macros/s/AKfycbxKLKtUo2g8cUCZOEidd3Dnwj_OAUpLXpQGrK40EAkrtxvw8lhzCOON4GIsUv8wXFHuCQ/exec';
 let SENHA='', INSCRITOS=[];
@@ -32,7 +32,7 @@ function opcoesForma(atual){return `<option value="" ${!atual?'selected':''}>Nã
 function camposPagamento(pref,i){
  const forma=i['Forma de pagamento']||'', band=i['Bandeira do cartão']||'';
  const bands=[...BANDEIRAS]; if(band&&!bands.includes(band))bands.push(band);
- return `<label>Forma de pagamento<select id="${pref}-forma" onchange="alternarCampos('${pref}')">${opcoesForma(forma)}</select></label>
+ return `<label>Valor do comprovante<input id="${pref}-valor" value="${esc(i['Valor do comprovante']||'')}" placeholder="Ex.: R$ 50,00"></label><label>Forma de pagamento<select id="${pref}-forma" onchange="alternarCampos('${pref}')">${opcoesForma(forma)}</select></label>
   <label id="${pref}-lbl-data">Data do pagamento<input id="${pref}-data" type="date" value="${dataInput(i['Data do pagamento'])}"></label>
   <label id="${pref}-lbl-pagador">Nome do pagador<input id="${pref}-pagador" value="${esc(i['Nome do pagador'])}" placeholder="Nome de quem fez o Pix"></label>
   <label id="${pref}-lbl-codigo">Código de autorização<input id="${pref}-codigo" value="${esc(i['Codigo da transacao'])}" placeholder="Código de autorização do cartão"></label>
@@ -49,7 +49,7 @@ function alternarCampos(pref){
 function coletarPagamento(pref){
  const forma=document.getElementById(pref+'-forma').value;
  const val=id=>document.getElementById(pref+'-'+id).value.trim();
- return {formaPagamento:forma,
+ return {valorComprovante:val('valor'),formaPagamento:forma,
   dataPagamento:(forma==='Pix'||forma==='Cartão')?val('data'):'',
   nomePagador:forma==='Pix'?val('pagador'):'',
   codigoTransacao:forma==='Cartão'?val('codigo'):'',
@@ -65,7 +65,7 @@ function resumoPagamento(i){
  const comp=String(i['Comprovante de pagamento']||'').trim();
  if(/^https:\/\//.test(comp))linhas.push('<strong>Comprovante:</strong> recebido ✅ · número gerado ao anexar, pagamento aguardando sua conferência <a href="'+esc(comp)+'" target="_blank" rel="noopener" style="display:inline-block;background:#0a7a33;color:#fff;font-weight:800;padding:8px 14px;border-radius:999px;text-decoration:none;margin-top:4px">Ver comprovante</a>');
  else linhas.push('<strong>Comprovante:</strong> ainda não enviado');
- const conf=String(i['Conferido pelo financeiro']||'').trim().toLowerCase()==='sim';
+ if(i['Valor do comprovante'])linhas.push('<strong>Valor do comprovante:</strong> '+esc(i['Valor do comprovante'])); if(i['Alerta de duplicidade'])linhas.push('<span class="alerta">⚠️ '+esc(i['Alerta de duplicidade'])+'</span>'); if(i['Motivo da recusa'])linhas.push('<strong>Motivo da recusa anterior:</strong> '+esc(i['Motivo da recusa'])); const conf=String(i['Conferido pelo financeiro']||'').trim().toLowerCase()==='sim';
  linhas.push(conf?'<strong>Conferido pelo financeiro:</strong> Sim ✅'+(dataBr(i['Data da conferência'])?' em '+dataBr(i['Data da conferência']):''):'<strong>Conferido pelo financeiro:</strong> ainda não');
  return linhas.join('<br>');
 }
@@ -81,34 +81,83 @@ async function entrar(){
   mostrar();
  }catch(e){document.getElementById('msg').textContent='Não consegui carregar. Tenta de novo.';}
 }
+function dadosCompletos(i){const f=i['Forma de pagamento']||'';return !!(i['Valor do comprovante']&&i['Data do pagamento']&&((f==='Pix'&&i['Nome do pagador'])||(f==='Cartão'&&i['Codigo da transacao'])));}
+function telaDe(i){
+ if(String(i['Inscrição cancelada']||'').trim().toLowerCase()==='sim')return 'cancelada';
+ const status=String(i['Status do pagamento']||'').trim().toLowerCase();
+ const conf=String(i['Conferido pelo financeiro']||'').trim().toLowerCase()==='sim';
+ const comp=/^https:\/\//.test(String(i['Comprovante de pagamento']||''));
+ if(conf||(status==='pago'&&!comp)||(status==='pago'&&comp&&dadosCompletos(i)))return 'confirmada';
+ if(!comp)return 'tela1';
+ return dadosCompletos(i)?'tela2':'tela3';
+}
+function cartao(i,idx,tela){
+ const pago=tela==='confirmada';
+ const valores={nome:i['Nome completo'],idade:i['Idade'],cpf:i['CPF'],whatsapp:i['WhatsApp'],email:i['E-mail'],bairro:i['Bairro'],camiseta:i['Tamanho da camiseta'],modalidade:i['Modalidade'],emergenciaNome:i['Contato de emergencia'],emergenciaTelefone:i['Telefone de emergencia']};
+ const tel=String(i['WhatsApp']||'').replace(/\D/g,'');
+ const whats=tel?`<a class="whats" target="_blank" rel="noopener" href="https://wa.me/${tel.startsWith('55')?tel:'55'+tel}?text=${encodeURIComponent('Olá, '+(i['Nome completo']||'')+'! Sua inscrição na Corrida por Elas está aguardando o pagamento. Posso te ajudar a concluir?')}">Cobrar no WhatsApp</a>`:'';
+ return `<div class="card"><strong>${i['Numero de corrida']||'Sem número ainda'} · ${esc(i['Nome completo']||'')}</strong><br>
+ <span class="${pago?'pago':'pendente'}">${esc(i['Status do pagamento']||'Aguardando pagamento')}</span> · ${esc(i['Modalidade']||'')} · Camiseta ${esc(i['Tamanho da camiseta']||'')}<br>
+ WhatsApp ${esc(i['WhatsApp']||'')}<br>E-mail ${esc(i['E-mail']||'')}<br>
+ <small>Idade ${esc(i['Idade']||'')} · Bairro ${esc(i['Bairro']||'')} · CPF ${esc(i['CPF']||'')} · Emergência: ${esc(i['Contato de emergencia']||'')} ${esc(i['Telefone de emergencia']||'')} · Kit retirado: ${esc(i['Kit retirado']||'Não')}</small>
+ ${tela==='tela1'?whats:''}
+ <div class="pagto">${resumoPagamento(i)}${camposPagamento('p'+idx,i)}
+ <button onclick="salvarPagamento(${idx})">${tela==='tela3'?'Salvar dados e enviar para o financeiro':'Salvar pagamento'}</button>
+ <label>Anexar comprovante pelo Adm (foto ou PDF, até 5 MB)<input id="comp${idx}" type="file" accept="image/*,application/pdf"></label>
+ <button onclick="anexarComprovanteAdm(${idx})">${/^https:\/\//.test(String(i['Comprovante de pagamento']||''))?'Substituir comprovante pelo Adm':'Anexar comprovante pelo Adm'}</button>
+ <div id="compmsg${idx}"></div></div>
+ ${tela==='tela2'?`<button class="pagar" onclick="confirmar(${idx})">Confirmar pagamento conferido</button><button class="apagar" onclick="recusar(${idx})">Recusar comprovante</button>`:''}
+ ${tela==='tela1'?`<button class="apagar" onclick="cancelar(${idx},true)">Cancelar inscrição</button>`:''}
+ ${tela==='cancelada'?`<button class="pagar" onclick="cancelar(${idx},false)">Reativar inscrição</button>`:''}
+ <button onclick="document.getElementById('ed${idx}').style.display='block'">Editar</button>
+ <button class="apagar" onclick="apagar(${idx})">Apagar inscrito</button>
+ <div class="edicao" id="ed${idx}">
+  ${CAMPOS.map(([chave,rotulo])=>`<label>${rotulo}<input id="f${idx}-${chave}" value="${esc(valores[chave]||'')}"></label>`).join('')}
+  ${camposPagamento('f'+idx,i)}
+  <label>Status do pagamento<select id="f${idx}-status"><option ${pago?'':'selected'}>Aguardando pagamento</option><option ${pago?'selected':''}>Pago</option></select></label>
+  <label>Kit retirado<select id="f${idx}-kit"><option ${(i['Kit retirado']||'Não')==='Não'?'selected':''}>Não</option><option ${i['Kit retirado']==='Sim'?'selected':''}>Sim</option></select></label>
+  <label>Conferido pelo financeiro<select id="f${idx}-conferido"><option ${String(i['Conferido pelo financeiro']||'').trim().toLowerCase()==='sim'?'':'selected'}>Não</option><option ${String(i['Conferido pelo financeiro']||'').trim().toLowerCase()==='sim'?'selected':''}>Sim</option></select></label>
+  <label>Data da conferência<input id="f${idx}-dataConferencia" type="date" value="${dataInput(i['Data da conferência'])}"></label>
+  <button onclick="salvar(${idx})">Salvar alterações</button>
+ </div></div>`;
+}
 function mostrar(){
+ const grupos={tela1:[],tela2:[],tela3:[],confirmada:[],cancelada:[]};
+ INSCRITOS.forEach((i,idx)=>grupos[telaDe(i)].push([i,idx]));
  document.getElementById('msg').textContent=INSCRITOS.length+' inscrito(s)';
- document.getElementById('lista').innerHTML=INSCRITOS.map((i,idx)=>{
-  const pago=(i['Status do pagamento']||'').toLowerCase().includes('pago');
-  const valores={nome:i['Nome completo'],idade:i['Idade'],cpf:i['CPF'],whatsapp:i['WhatsApp'],email:i['E-mail'],bairro:i['Bairro'],camiseta:i['Tamanho da camiseta'],modalidade:i['Modalidade'],emergenciaNome:i['Contato de emergencia'],emergenciaTelefone:i['Telefone de emergencia']};
-  return `<div class="card"><strong>${i['Numero de corrida']||'Sem número ainda'} · ${i['Nome completo']||''}</strong><br>
-  <span class="${pago?'pago':'pendente'}">${i['Status do pagamento']||'Aguardando pagamento'}</span> · ${i['Modalidade']||''} · Camiseta ${i['Tamanho da camiseta']||''}<br>
-  Idade ${i['Idade']||''} · Bairro ${i['Bairro']||''}<br>WhatsApp ${i['WhatsApp']||''}<br>E-mail ${i['E-mail']||''}<br>CPF ${i['CPF']||''}<br>
-  <small>Emergência: ${i['Contato de emergencia']||''} ${i['Telefone de emergencia']||''} · Kit retirado: ${i['Kit retirado']||'Não'}</small>
-  <div class="pagto">${resumoPagamento(i)}
-  ${camposPagamento('p'+idx,i)}
-  <button onclick="salvarPagamento(${idx})">Salvar pagamento</button>
-  <label>Anexar comprovante pelo Adm (foto ou PDF, até 5 MB)<input id="comp${idx}" type="file" accept="image/*,application/pdf"></label>
-  <button onclick="anexarComprovanteAdm(${idx})">${/^https:\/\//.test(String(i['Comprovante de pagamento']||''))?'Substituir comprovante pelo Adm':'Anexar comprovante pelo Adm'}</button>
-  <div id="compmsg${idx}"></div></div>
-  ${pago?'':`<button class="pagar" onclick="marcarPago(${idx})">${i['Numero de corrida']?'Confirmar pagamento conferido':'Marcar pago e gerar número'}</button>`}
-  <button onclick="document.getElementById('ed${idx}').style.display='block'">Editar</button>
-  <button class="apagar" onclick="apagar(${idx})">Apagar inscrito</button>
-  <div class="edicao" id="ed${idx}">
-   ${CAMPOS.map(([chave,rotulo])=>`<label>${rotulo}<input id="f${idx}-${chave}" value="${String(valores[chave]||'').replace(/"/g,'&quot;')}"></label>`).join('')}
-   ${camposPagamento('f'+idx,i)}
-   <label>Status do pagamento<select id="f${idx}-status"><option ${pago?'':'selected'}>Aguardando pagamento</option><option ${pago?'selected':''}>Pago</option></select></label>
-   <label>Kit retirado<select id="f${idx}-kit"><option ${(i['Kit retirado']||'Não')==='Não'?'selected':''}>Não</option><option ${i['Kit retirado']==='Sim'?'selected':''}>Sim</option></select></label>
-   <label>Conferido pelo financeiro<select id="f${idx}-conferido"><option ${String(i['Conferido pelo financeiro']||'').trim().toLowerCase()==='sim'?'':'selected'}>Não</option><option ${String(i['Conferido pelo financeiro']||'').trim().toLowerCase()==='sim'?'selected':''}>Sim</option></select></label>
-   <label>Data da conferência<input id="f${idx}-dataConferencia" type="date" value="${dataInput(i['Data da conferência'])}"></label>
-   <button onclick="salvar(${idx})">Salvar alterações</button>
-  </div></div>`}).join('');
+ document.getElementById('resumo').innerHTML=`<div class="resumo">
+  <div><b>${grupos.tela1.length}</b>Sem pagamento</div>
+  <div><b>${grupos.tela2.length}</b>Aguardando baixa do financeiro</div>
+  <div><b>${grupos.tela3.length}</b>Pagos aguardando dados</div>
+  <div><b>${grupos.confirmada.length}</b>Pagos confirmados</div></div>`;
+ const secao=(titulo,lista,tela)=>`<h2 class="tela">${titulo} (${lista.length})</h2>`+(lista.length?lista.map(([i,idx])=>cartao(i,idx,tela)).join(''):'<div class="card">Ninguém aqui agora.</div>');
+ document.getElementById('lista').innerHTML=
+  secao('Tela 1 · Inscrições sem pagamento',grupos.tela1,'tela1')+
+  secao('Tela 2 · Comprovantes para o financeiro dar baixa',grupos.tela2,'tela2')+
+  secao('Tela 3 · Pagos aguardando dados',grupos.tela3,'tela3')+
+  secao('Pagos confirmados',grupos.confirmada,'confirmada')+
+  secao('Canceladas',grupos.cancelada,'cancelada');
  INSCRITOS.forEach((_,idx)=>{alternarCampos('p'+idx);alternarCampos('f'+idx);});
+}
+async function acaoAdm(acao,idx,extras={}){
+ const params=new URLSearchParams({acao,senha:SENHA,linha:String(idx+2),...extras});
+ const r=await fetch(URL_API+'?'+params.toString());return r.json();
+}
+async function confirmar(idx){
+ if(!confirm('Confirmar pagamento conferido de '+(INSCRITOS[idx]['Nome completo']||'')+'?'))return;
+ const d=await acaoAdm('confirmar',idx);
+ if(d.ok){alert('Pago confirmado! Número de peito: '+d.numero);entrar();}else alert(d.mensagem||'Não consegui confirmar.');
+}
+async function recusar(idx){
+ const motivo=prompt('Motivo da recusa do comprovante:');
+ if(!motivo)return;
+ const d=await acaoAdm('recusar',idx,{motivo});
+ if(d.ok){alert('Comprovante recusado. A inscrição voltou para a Tela 1.');entrar();}else alert(d.mensagem||'Não consegui recusar.');
+}
+async function cancelar(idx,cancelar){
+ if(!confirm((cancelar?'Cancelar':'Reativar')+' a inscrição de '+(INSCRITOS[idx]['Nome completo']||'')+'? Os dados serão mantidos.'))return;
+ const d=await acaoAdm(cancelar?'cancelar':'reativar',idx);
+ if(d.ok)entrar();else alert(d.mensagem||'Não consegui alterar.');
 }
 
 async function carregarCupons(){
@@ -184,9 +233,9 @@ async function anexarComprovanteAdm(idx){
  msg.textContent='Enviando comprovante...';
  try{
   const base64=await new Promise((resolve,reject)=>{const leitor=new FileReader();leitor.onload=()=>resolve(String(leitor.result).split(',')[1]||'');leitor.onerror=reject;leitor.readAsDataURL(arquivo);});
-  const r=await fetch(URL_API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({acao:'anexarComprovanteAdm',senha:SENHA,linha:idx+2,nomeArquivo:arquivo.name,tipoArquivo:arquivo.type,tamanho:arquivo.size,arquivoBase64:base64})});
+  const leitura=await lerComprovanteCorrida(arquivo,t=>msg.textContent=t); const hash=await hashArquivoCorrida(arquivo); msg.textContent='Enviando comprovante...'; const r=await fetch(URL_API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({acao:'anexarComprovanteAdm',senha:SENHA,linha:idx+2,nomeArquivo:arquivo.name,tipoArquivo:arquivo.type,tamanho:arquivo.size,arquivoBase64:base64,leituraComprovante:leitura,hashComprovante:hash})});
   const d=await r.json();
-  if(d.ok){alert('Comprovante anexado! Número de corrida: '+(d.numero||'')+'. Aguardando conferência do financeiro.');entrar();}
+  if(d.ok){alert('Comprovante anexado! Número de corrida: '+(d.numero||'')+'. '+(d.tela==='tela2'?'Dados lidos automaticamente: foi para a Tela 2, aguardando o financeiro.':'Não li todos os dados: ficou na Tela 3 para preencher.')+(d.alertaDuplicidade?' ⚠️ '+d.alertaDuplicidade:''));entrar();}
   else msg.textContent=d.mensagem||'Não consegui anexar. Tenta de novo.';
  }catch(e){msg.textContent='Não consegui anexar. Confira a internet e tenta de novo.';}
 }
