@@ -140,7 +140,7 @@ footer{background:var(--azul2);color:#d8ecfb;text-align:center;padding:30px 20px
   <div class="miolo">
     <div class="rotulo">Inscrição</div>
     <h2>Garanta sua participação.</h2>
-    <p class="lead">Inscrição: <strong>1º lote: R$ 50,00 até 31/12</strong>, com kit. Preencha seus dados e finalize o pagamento. Sua presença fortalece esta causa.</p>
+    <p class="lead">Inscrição com kit. <strong>1º lote até 31/12: R$ 50,00 · 2º lote até 15/01: R$ 70,00 · 3º lote até 10/02: R$ 100,00.</strong> Garanta logo: quanto mais demorar, mais caro fica. Preencha seus dados e finalize o pagamento. Sua presença fortalece esta causa.</p>
     <div class="ajuda"><strong>🎽 Retirada do kit:</strong> de <strong>17 a 20 de fevereiro de 2027</strong>, no polo da Unijorge em Lauro de Freitas.</div>
     <div class="passos">
       <div class="passo"><div class="numero">1</div><h3>Preencha</h3><p>Informe seus dados e escolha corrida ou caminhada.</p></div>
@@ -244,7 +244,7 @@ function pixPayload(valor){
  let p=campo('00','01')+campo('26',gui)+campo('52','0000')+campo('53','986')+campo('54',valor.toFixed(2))+campo('58','BR')+campo('59','UNIDADE PSB OS APROVADOS')+campo('60','LAURO FREITAS')+campo('62',campo('05','CORRIDAPORELAS'))+'6304';
  return p+crc16(p);
 }
-function valorFinal(){return cupomAplicado?cupomAplicado.valorFinal:50;}
+function valorLote(){const h=new Date(); if(h<=new Date('2026-12-31T23:59:59-03:00'))return 50; if(h<=new Date('2027-01-15T23:59:59-03:00'))return 70; return 100;} function valorFinal(){return cupomAplicado?cupomAplicado.valorFinal:valorLote();}
 function atualizarValor(){
  const v=valorFinal();
  document.getElementById('valor').textContent=fmt(v);
@@ -252,10 +252,10 @@ function atualizarValor(){
  const btnPix=document.querySelector('[data-pagamento="Pix"]');
  const btnCartao=document.querySelector('[data-pagamento="Cartão"]');
  if(cupomAplicado){
-   det.innerHTML='<s>'+fmt(50)+'</s> com cupom '+cupomAplicado.codigo+' ('+cupomAplicado.percentual+'% de desconto)';
+   det.innerHTML='<s>'+fmt(valorLote())+'</s> com cupom '+cupomAplicado.codigo+' ('+cupomAplicado.percentual+'% de desconto)';
    if(v===0){btnPix.textContent='Confirmar inscrição cortesia';btnCartao.disabled=true;btnCartao.style.opacity=.45;det.innerHTML+='<br>Cortesia: sem pagamento, inscrição confirmada.';}
-   else{btnPix.textContent='Pagar com Pix';btnCartao.disabled=true;btnCartao.style.opacity=.45;det.innerHTML+='<br>Com cupom, o pagamento é pelo Pix (o link do cartão é fixo de R$ 50,00).';}
- }else{det.textContent='';btnPix.textContent='Pagar com Pix';btnCartao.disabled=false;btnCartao.style.opacity=1;}
+   else{btnPix.textContent='Pagar com Pix';btnCartao.disabled=true;btnCartao.style.opacity=.45;det.innerHTML+='<br>Com cupom, o pagamento é pelo Pix (o pagamento com cupom é pelo Pix).';}
+ }else{det.textContent='';btnPix.textContent='Pagar com Pix';const cartaoOk=v===50;btnCartao.disabled=!cartaoOk;btnCartao.style.opacity=cartaoOk?1:.45;if(!cartaoOk)det.textContent='Neste lote, pagamento pelo Pix.';}
 }
 document.getElementById('aplicarCupom').addEventListener('click',async()=>{
  const codigo=document.getElementById('cupom').value.trim().toUpperCase();
