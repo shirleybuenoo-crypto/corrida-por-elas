@@ -143,22 +143,18 @@ async function lerComprovantesAntigos(){
  OCR_RODANDO=false;
  if(pendentes.length)entrar();
 }
-function mostrar(){
+let FILTRO='todas'; function filtrar(t){FILTRO=(FILTRO===t?'todas':t); mostrar(); document.getElementById('lista').scrollIntoView({behavior:'smooth'});} function mostrar(){
  const grupos={tela1:[],tela2:[],tela3:[],confirmada:[],cancelada:[]};
  INSCRITOS.forEach((i,idx)=>grupos[telaDe(i)].push([i,idx]));
  document.getElementById('msg').textContent=INSCRITOS.length+' inscrito(s)';
  document.getElementById('resumo').innerHTML=`<div class="resumo">
-  <div><b>${grupos.tela1.length}</b>Sem pagamento</div>
-  <div><b>${grupos.tela2.length}</b>Aguardando baixa do financeiro</div>
-  <div><b>${grupos.tela3.length}</b>Pagos aguardando dados</div>
-  <div><b>${grupos.confirmada.length}</b>Pagos confirmados</div></div>`;
+  <div onclick="filtrar('tela1')" style="cursor:pointer"><b>${grupos.tela1.length}</b>Sem pagamento<br><small>tocar para ver</small></div>
+  <div onclick="filtrar('tela2')" style="cursor:pointer"><b>${grupos.tela2.length}</b>Aguardando baixa do financeiro<br><small>tocar para ver</small></div>
+  <div onclick="filtrar('tela3')" style="cursor:pointer"><b>${grupos.tela3.length}</b>Pagos aguardando dados<br><small>tocar para ver</small></div>
+  <div onclick="filtrar('confirmada')" style="cursor:pointer"><b>${grupos.confirmada.length}</b>Pagos confirmados<br><small>tocar para ver</small></div></div>`;
  const secao=(titulo,lista,tela)=>`<h2 class="tela">${titulo} (${lista.length})</h2>`+(lista.length?lista.map(([i,idx])=>cartao(i,idx,tela)).join(''):'<div class="card">Ninguém aqui agora.</div>');
- document.getElementById('lista').innerHTML=
-  secao('Tela 1 · Inscrições sem pagamento',grupos.tela1,'tela1')+
-  secao('Tela 2 · Comprovantes para o financeiro dar baixa',grupos.tela2,'tela2')+
-  secao('Tela 3 · Pagos aguardando dados',grupos.tela3,'tela3')+
-  secao('Pagos confirmados',grupos.confirmada,'confirmada')+
-  secao('Canceladas',grupos.cancelada,'cancelada');
+ const secoes=[['Tela 1 · Inscrições sem pagamento',grupos.tela1,'tela1'],['Tela 2 · Comprovantes para o financeiro dar baixa',grupos.tela2,'tela2'],['Tela 3 · Pagos aguardando dados',grupos.tela3,'tela3'],['Pagos confirmados',grupos.confirmada,'confirmada'],['Canceladas',grupos.cancelada,'cancelada']];
+ document.getElementById('lista').innerHTML=(FILTRO==='todas'?'':'<button onclick="filtrar(\''+FILTRO+'\')" style="margin:10px 0">Ver todas as telas</button>')+secoes.filter(x=>FILTRO==='todas'||x[2]===FILTRO).map(x=>secao(x[0],x[1],x[2])).join('');
  INSCRITOS.forEach((_,idx)=>{alternarCampos('p'+idx);alternarCampos('f'+idx);});
 }
 async function acaoAdm(acao,idx,extras={}){
